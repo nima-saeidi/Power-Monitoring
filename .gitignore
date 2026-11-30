@@ -9,6 +9,7 @@ venv/
 # Ignore all .env files anywhere in the project
 .env
 .env.*
+!.env.example
 
 # Ignore all alembic.ini files anywhere in the project
 alembic.ini
