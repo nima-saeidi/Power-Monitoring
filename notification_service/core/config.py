@@ -24,8 +24,6 @@ class Settings(BaseSettings):
     SMTP_FROM_EMAIL: str = ""
     SMTP_USE_TLS: bool = True
 
-    # SMS_PROVIDER selects the panel adapter in sms_gateways.py. "log" is a
-    # dry-run (nothing is sent, only logged) until the real panel is wired in.
     SMS_ENABLED: bool = True
     SMS_PROVIDER: str = "log"
     SMS_API_URL: str = ""
@@ -47,11 +45,6 @@ logging.basicConfig(
     format="%(asctime)s | %(levelname)-8s | %(name)s : %(message)s"
 )
 
-# Ship every logger's records (not just this app's own) to Graylog - the only
-# place ops can see them without server access. Attached to the ROOT logger,
-# not a named one, so it's not dependent on every module using a matching
-# logger name/prefix. Never fatal: if Graylog is unreachable at import time,
-# the service still runs and logs locally.
 try:
     import graypy
     _gelf_handler = graypy.GELFUDPHandler(

@@ -19,7 +19,7 @@ async def handle_telemetry_metric(payload: dict):
         data=data,
         timestamp=timestamp
     )
-    logger.info(f"📈 Stored time-series for feeder_id: {feeder_id}")
+    logger.debug(f"📈 Stored time-series for feeder_id: {feeder_id}")
 
 
 async def handle_link_metric(payload: dict):
@@ -37,6 +37,6 @@ async def handle_link_metric(payload: dict):
         provider=payload.get("provider"),
     )
     if written:
-        logger.info(f"📈 Stored time-series for link_id: {link_id}")
+        logger.debug(f"📈 Stored time-series for link_id: {link_id}")
     else:
         logger.warning(f"Link metric for link_id {link_id} had no numeric values: {values}")

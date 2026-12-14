@@ -32,7 +32,9 @@ class Post(Base):
     consecutive_failures = Column(Integer, default=0)
 
     location = relationship("Location", back_populates="posts")
-    feeders = relationship("Feeder", back_populates="post", cascade="all, delete-orphan")
+    feeders = relationship("Feeder", back_populates="post", cascade="all, delete-orphan", passive_deletes=True)
 
-    outgoing_links = relationship("Link", foreign_keys="[Link.from_post_id]", back_populates="from_post")
-    incoming_links = relationship("Link", foreign_keys="[Link.to_post_id]", back_populates="to_post")
+    outgoing_links = relationship("Link", foreign_keys="[Link.from_post_id]", back_populates="from_post",
+                                  cascade="all, delete-orphan", passive_deletes=True)
+    incoming_links = relationship("Link", foreign_keys="[Link.to_post_id]", back_populates="to_post",
+                                  cascade="all, delete-orphan", passive_deletes=True)

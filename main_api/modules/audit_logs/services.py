@@ -108,7 +108,6 @@ async def send_device_test_log(
     )
 
 
-
 class AuditLogService:
     def __init__(self, db: AsyncSession):
         self.db = db

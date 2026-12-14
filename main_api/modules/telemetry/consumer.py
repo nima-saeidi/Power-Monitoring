@@ -13,6 +13,7 @@ logger = logging.getLogger(__name__)
 _EVENT_TYPES = {
     "telemetry.metric": "NEW_TELEMETRY",
     "telemetry.alert.device_offline": "DEVICE_ALERT",
+    "link.metric": "LINK_TELEMETRY",
 }
 
 
@@ -30,6 +31,7 @@ class TelemetryWebSocketConsumer:
         )
         queue = await channel.declare_queue(exclusive=True, auto_delete=True)
         await queue.bind(exchange, routing_key="telemetry.#")
+        await queue.bind(exchange, routing_key="link.metric")
         await queue.consume(self.handle_message)
         logger.info(f"✅ Telemetry WebSocket consumer listening on exchange '{settings.TELEMETRY_EXCHANGE}'.")
 
@@ -48,6 +50,11 @@ class TelemetryWebSocketConsumer:
                     payload = await live_monitor.on_metric(payload)
                 except Exception as e:
                     logger.error(f"Load status evaluation failed: {e}", exc_info=True)
+            elif event_type == "LINK_TELEMETRY":
+                try:
+                    payload = await live_monitor.on_link_metric(payload)
+                except Exception as e:
+                    logger.error(f"Link load status evaluation failed: {e}", exc_info=True)
             await ws_manager.broadcast({"type": event_type, "data": payload})
 
     async def stop(self):

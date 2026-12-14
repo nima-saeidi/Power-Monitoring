@@ -47,11 +47,7 @@ class RabbitMQPublisher:
             self.exchange = None
 
     async def start_with_retry(self, max_initial_attempts: int = 5, initial_delay: float = 2.0):
-        """Connect with a bounded backoff at startup, then - if RabbitMQ is still
-        unreachable - keep retrying in the background instead of leaving the
-        publisher permanently disconnected until someone restarts the process.
-        Without this, a RabbitMQ that comes up a few seconds after main_api (a
-        common docker-compose race) silently drops every event forever."""
+        """Connect with a bounded backoff at startup, then - if RabbitMQ is still"""
         self._closing = False
         delay = initial_delay
         for attempt in range(1, max_initial_attempts + 1):

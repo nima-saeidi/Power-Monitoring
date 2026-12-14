@@ -10,17 +10,8 @@ from modules.notifications.base import BaseNotificationProvider
 
 logger = logging.getLogger("EmailProvider")
 
-# Most SMTP providers (Gmail included) start throttling or rejecting a message
-# once its recipient count gets too high, and a single slow/failing SMTP
-# transaction previously blocked every other recipient in the same batch.
-# Chunking bounds both risks.
 MAX_RECIPIENTS_PER_BATCH = 40
 
-# All batches for one notification, plus every other notification the worker
-# is processing concurrently (prefetch_count=10), used to share one small pool
-# of SMTP connections instead of opening one per message - a burst of alerts
-# (e.g. a whole substation going offline at once) would otherwise open dozens
-# of simultaneous connections to the same provider and get rate-limited.
 _SEND_CONCURRENCY = asyncio.Semaphore(5)
 
 _RETRY_ATTEMPTS = 3
@@ -51,12 +42,6 @@ class EmailProvider(BaseNotificationProvider):
                           html_body: Optional[str]) -> bool:
         message = EmailMessage()
         message["From"] = settings.SMTP_FROM_EMAIL or settings.SMTP_USER
-        # No real recipient address goes into a header: putting every recipient
-        # in a shared To: (or even Bcc:, which most mail servers don't actually
-        # strip before delivery) leaks everyone's address to everyone else in
-        # the batch. The real envelope recipients are passed explicitly via
-        # aiosmtplib's `recipients=` below (RCPT TO), independent of headers,
-        # so each recipient only ever sees this generic placeholder.
         message["To"] = "Undisclosed recipients:;"
         message["Subject"] = subject
         message.set_content(body)
@@ -98,9 +83,7 @@ class EmailProvider(BaseNotificationProvider):
         return False
 
     async def check_connection(self) -> bool:
-        """One-shot startup connectivity check: connects and authenticates
-        without sending a message, so a bad password or unreachable host is
-        caught loudly at boot instead of silently on the first real alert."""
+        """One-shot startup connectivity check: connects and authenticates"""
         if not settings.SMTP_USER or not settings.SMTP_PASSWORD:
             logger.warning(
                 "⚠️ SMTP credentials are not configured (SMTP_USER/SMTP_PASSWORD). "

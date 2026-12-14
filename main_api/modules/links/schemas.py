@@ -42,13 +42,7 @@ class LinkResponse(LinkBase):
 
 
 class ActiveLinkSource(BaseModel):
-    """Internal contract for link_ingestion_service.
-
-    The external source of a link is configured in its metadata under the
-    `external_source` key, e.g.:
-        {"external_source": {"provider": "http", "external_id": "LNK-17",
-                             "interval": 60, "field_map": {"current": "data.i"}}}
-    """
+    """Internal contract for link_ingestion_service."""
     link_id: int
     name: Optional[str] = None
     feeder_id: Optional[int] = None

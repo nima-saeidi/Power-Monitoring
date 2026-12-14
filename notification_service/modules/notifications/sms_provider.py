@@ -19,8 +19,7 @@ _IRAN_MOBILE_RE = re.compile(r"^09\d{9}$")
 
 
 def normalize_phone(phone: str) -> Optional[str]:
-    """+989121234567 / 00989121234567 / 989121234567 / 9121234567 / ۰۹۱۲... -> 09121234567.
-    Returns None for anything that is not a valid Iranian mobile number."""
+    """+989121234567 / 00989121234567 / 989121234567 / 9121234567 / ۰۹۱۲... -> 09121234567."""
     digits = re.sub(r"\D", "", str(phone).translate(_PERSIAN_DIGITS))
     if digits.startswith("0098"):
         digits = "0" + digits[4:]
@@ -34,8 +33,6 @@ def normalize_phone(phone: str) -> Optional[str]:
 class SMSProvider(BaseNotificationProvider):
     def __init__(self, gateway: Optional[BaseSMSGateway] = None):
         self.gateway = gateway or build_sms_gateway()
-        # A burst of alerts (a whole substation going offline at once) must not
-        # open dozens of parallel requests to the panel and get rate-limited.
         self._concurrency = asyncio.Semaphore(max(1, settings.SMS_SEND_CONCURRENCY))
 
     def is_ready(self) -> bool:
@@ -47,8 +44,6 @@ class SMSProvider(BaseNotificationProvider):
             return False
 
         if not settings.SMS_ENABLED:
-            # Intentionally switched off: not a delivery failure, so don't
-            # dead-letter the message (and re-send its email on replay).
             logger.info(f"SMS_ENABLED=false. Skipping SMS to {len(phone_numbers)} recipient(s).")
             return True
 

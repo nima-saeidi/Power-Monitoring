@@ -38,8 +38,7 @@ class UserRepository:
         return [row[0] for row in result.all()]
 
     async def get_sms_alert_phone_numbers(self) -> list[str]:
-        """Phones of active users the admin has approved for SMS alerts
-        (sms_notification_enabled is only settable by an admin)."""
+        """Phones of active users the admin has approved for SMS alerts"""
         result = await self.db.execute(
             select(User.phone_number).where(
                 User.sms_notification_enabled == True,  # noqa: E712

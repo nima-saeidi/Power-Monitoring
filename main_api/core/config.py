@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     INTERNAL_API_KEY: str = ""
     CORS_ORIGINS: str = "*"
     ENABLE_DOCS: bool = False
+    STORED_READINGS_ARE_CURRENT: bool = True
     RATE_LIMIT_STORAGE_URI: str = "memory://"
     model_config = SettingsConfigDict(
         env_file=os.path.join(BASE_DIR, ".env"),

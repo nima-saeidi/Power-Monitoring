@@ -1,0 +1,30 @@
+.bordered.group[data-filled-within="true"] [data-slot="label"] {
+  transform: translateX(4px) translateY(-15%);
+  top: 0;
+  background-color: white;
+  color: hsl(var(--heroui-primary));
+}
+
+.bordered.textarea.group[data-filled-within="true"] [data-slot="label"] {
+  transform: translateX(4px) translateY(-75%);
+  top: 0;
+  background-color: white;
+  color: hsl(var(--heroui-primary));
+}
+
+.dark
+  .custom-modal
+  .bordered.group[data-filled-within="true"]
+  [data-slot="label"],
+.dark
+  .custom-modal
+  .bordered.textarea.group[data-filled-within="true"]
+  [data-slot="label"] {
+  background-color: #18181b !important;
+}
+
+.dark .bordered.group[data-filled-within="true"] [data-slot="label"],
+.dark .bordered.textarea.group[data-filled-within="true"] [data-slot="label"] {
+  background-color: #0b1220;
+  color: hsl(var(--heroui-primary-200));
+}

@@ -9,6 +9,7 @@ from main_api.modules.links.repository import LinkRepository
 from main_api.modules.links.service import LinkService
 from main_api.modules.links.schemas import ActiveLinkSource, LinkCreate, LinkUpdate, LinkResponse
 from main_api.modules.auth.dependencies import require_any_user, require_tech_or_admin, verify_internal_api_key
+from main_api.modules.telemetry.service import TelemetryService
 
 
 links_router = APIRouter(prefix="/links", tags=["Links (اتصالات شبکه)"])
@@ -60,6 +61,15 @@ async def get_active_link_sources(db: AsyncSession = Depends(get_db)):
             options=cfg.get("options") or {},
         ))
     return sources
+
+
+@links_router.get("/{link_id}/chart", summary="Link time series (current, loading, power, voltage)")
+async def get_link_chart(link_id: int,
+                         start: str = Query(default="-24h"),
+                         stop: str = Query(default="now()"),
+                         window: str = Query(default="5m"),
+                         current_user=Depends(require_any_user)):
+    return await TelemetryService.get_link_chart_data(link_id, start, stop, window)
 
 
 @links_router.get("/{link_id}", response_model=LinkResponse, summary="Get Specific Link")

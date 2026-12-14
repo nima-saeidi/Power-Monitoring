@@ -55,8 +55,7 @@ class Feeder(Base):
 
 
 class CommandChallenge(Base):
-    """Server-side state of a connect/disconnect confirmation code, so a code
-    stays single-use across API restarts and multiple workers."""
+    """Server-side state of a connect/disconnect confirmation code, so a code"""
     __tablename__ = "command_challenges"
 
     jti = Column(String(32), primary_key=True)

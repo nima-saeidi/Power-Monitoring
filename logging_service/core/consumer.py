@@ -8,11 +8,8 @@ from modules.schemas import LogCreate
 
 logger = logging.getLogger(__name__)
 
-# Reaches Graylog through the root GELF handler set up in core.config; a second
-# handler here sent every audit message twice.
 graylog_logger = logging.getLogger("graylog_audit")
 graylog_logger.setLevel(logging.INFO)
-
 
 
 async def process_audit_message(message: aio_pika.IncomingMessage):

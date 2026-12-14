@@ -6,7 +6,6 @@ from enum import Enum
 from main_api.modules.notifications.models import NotificationType, NotificationPriority
 
 
-
 class NotificationResponse(BaseModel):
     id: int
     user_id: int
@@ -56,7 +55,6 @@ class NotificationPreferenceResponse(BaseModel):
         from_attributes = True
 
 
-
 class NotificationCreateRequest(BaseModel):
     user_id: int = Field(..., gt=0)
     title: str = Field(..., min_length=1, max_length=255)
@@ -97,7 +95,6 @@ class NotificationPreferenceUpdateRequest(BaseModel):
 
 class NotificationMarkReadRequest(BaseModel):
     notification_ids: List[int] = Field(..., min_items=1)
-
 
 
 class NotificationFilterParams(BaseModel):

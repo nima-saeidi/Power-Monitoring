@@ -9,7 +9,6 @@ from sqlalchemy.sql import func
 from core.database import Base
 
 
-
 class RoleEnum(str, enum.Enum):
     ADMIN = "admin"
     TECHNICAL_OPERATOR = "technical_operator"

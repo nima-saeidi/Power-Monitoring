@@ -21,8 +21,6 @@ def flux_location() -> str:
 
 
 def _any_of(column: str, values) -> str:
-    # Equality predicates joined with `or` are pushed down to the storage engine;
-    # `contains()` is not and forces a scan of every series in the range (~100x slower).
     return " or ".join(f'r["{column}"] == "{v}"' for v in values)
 
 

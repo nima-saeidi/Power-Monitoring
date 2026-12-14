@@ -81,7 +81,6 @@ class LocationRepository:
         return paginated_roots
 
 
-
     async def get_root_locations(self):
         stmt = select(Location).order_by(Location.id)
         result = await self.db.execute(stmt)

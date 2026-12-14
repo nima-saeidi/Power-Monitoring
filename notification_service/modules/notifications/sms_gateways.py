@@ -1,12 +1,4 @@
-"""Pluggable SMS panel adapters.
-
-Every SMS panel (Kavenegar, sms.ir, Melipayamak, Ghasedak, ...) has its own
-HTTP contract, so the panel-specific part lives behind `BaseSMSGateway` and
-`SMSProvider` (retry, normalization, concurrency) stays panel-agnostic.
-
-Connecting a real panel = subclass `BaseSMSGateway`, implement `send_one`,
-register it in `_GATEWAYS` and set `SMS_PROVIDER=<name>` in `.env`.
-"""
+"""Pluggable SMS panel adapters."""
 import logging
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -22,8 +14,6 @@ logger = logging.getLogger("SMSGateway")
 @dataclass
 class SMSResult:
     success: bool
-    # False for errors that will never succeed on retry (bad number, invalid
-    # credentials, insufficient credit) - SMSProvider stops retrying on these.
     retryable: bool = False
     provider_message_id: Optional[str] = None
     error: Optional[str] = None
@@ -41,9 +31,7 @@ class BaseSMSGateway(ABC):
 
 
 class LogOnlySMSGateway(BaseSMSGateway):
-    """Dry-run gateway used until the real panel credentials are provided:
-    nothing leaves the server, every SMS is only written to the logs so the
-    whole pipeline (recipients, texts, audit logs) can be verified end to end."""
+    """Dry-run gateway used until the real panel credentials are provided:"""
     name = "log"
 
     async def send_one(self, client: httpx.AsyncClient, phone: str, text: str) -> SMSResult:
@@ -52,8 +40,7 @@ class LogOnlySMSGateway(BaseSMSGateway):
 
 
 class GenericHttpSMSGateway(BaseSMSGateway):
-    """Simple JSON POST gateway: {api_key, line, to, text} -> SMS_API_URL.
-    Kept as a template for panels with a plain REST API."""
+    """Simple JSON POST gateway: {api_key, line, to, text} -> SMS_API_URL."""
     name = "http"
 
     def is_configured(self) -> bool:
@@ -81,8 +68,6 @@ class GenericHttpSMSGateway(BaseSMSGateway):
                 pass
             return SMSResult(success=True, provider_message_id=message_id)
 
-        # A 4xx (bad number, bad request, auth) will never succeed on retry;
-        # only a 5xx / 429 from the panel is worth retrying.
         return SMSResult(
             success=False,
             retryable=response.status_code >= 500 or response.status_code == 429,

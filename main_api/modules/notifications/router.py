@@ -121,7 +121,6 @@ async def update_preferences(
     return pref
 
 
-
 @router.websocket("/ws/{user_id}")
 async def websocket_notifications(websocket: WebSocket, user_id: int, token: str | None = Query(default=None)):
     user = await authenticate_websocket(token)

@@ -1,0 +1,6 @@
+window.CONFIG = {
+  BASE_URL: "${API_BASE_URL}",
+  WS_URL: "${WS_URL}",
+  TILE_URL: "${TILE_URL}",
+  INTERNAL_API_KEY: "",
+};

@@ -29,6 +29,10 @@ class TelemetryService:
         return await TelemetryRepository.get_latest_by_feeder(feeder_id)
 
     @staticmethod
+    async def get_latest_all() -> List[TelemetryResponse]:
+        return await TelemetryRepository.get_latest_all()
+
+    @staticmethod
     async def get_telemetry_history(
         feeder_id: int,
         start_time: datetime,
@@ -55,3 +59,8 @@ class TelemetryService:
             end_time=end_time,
             window_period=window_period
         )
+
+    @staticmethod
+    async def get_link_chart_data(link_id: int, start_time: datetime, end_time: datetime,
+                                  window_period: str = "1m") -> dict:
+        return await TelemetryRepository.get_link_chart_data(link_id, start_time, end_time, window_period)

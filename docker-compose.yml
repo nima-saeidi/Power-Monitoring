@@ -99,7 +99,7 @@ services:
     container_name: power_opensearch
     restart: unless-stopped
     environment:
-      - "OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g"
+      - "OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m"
       - "bootstrap.memory_lock=false"
       - "discovery.type=single-node"
       - "action.auto_create_index=false"
@@ -303,24 +303,24 @@ services:
     networks:
       - power_net
 
-  # 14. Demo Telemetry (synthetic readings for offline feeders) - NOT started by default.
-  # Only for demo/test servers without reachable Modbus devices:
-  #   docker compose --profile demo up -d --build fake_telemetry
-  # Real (online) feeders are never touched unless FAKE_ONLY_OFFLINE=false.
-  fake_telemetry:
+  # 14. Web frontend (React app served by nginx). The browser calls main_api directly, so
+  # FRONTEND_API_URL must be the address of main_api as seen FROM THE USER'S BROWSER.
+  frontend:
     build:
-      context: ./fake_telemetry_service
+      context: ./frontend
       dockerfile: Dockerfile
-    container_name: power_monitoring_fake_telemetry
-    hostname: fake_telemetry
-    profiles: ["demo"]
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org/}
+    container_name: power_monitoring_frontend
+    hostname: frontend
     restart: unless-stopped
-    env_file: .env
+    environment:
+      API_BASE_URL: ${FRONTEND_API_URL:-http://localhost:8000}
+      WS_URL: ${FRONTEND_WS_URL:-}
+      TILE_URL: ${FRONTEND_TILE_URL:-}
+    ports:
+      - "${FRONTEND_PORT:-8081}:80"
     depends_on:
-      rabbitmq:
-        condition: service_healthy
-      influxdb:
-        condition: service_healthy
       api:
         condition: service_started
     networks:

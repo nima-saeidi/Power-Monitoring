@@ -29,11 +29,6 @@ logging.basicConfig(
     format="%(asctime)s - [%(levelname)s] - %(name)s - %(message)s",
 )
 
-# Ship every logger's records to Graylog (root logger, not just this one) -
-# ops has no server access, only the Graylog port. Note: this is separate
-# from GraylogClient (which *reads* Graylog's search API) - this is what
-# actually gets this service's own logs *into* Graylog in the first place.
-# Never fatal on failure.
 try:
     import graypy
     _gelf_handler = graypy.GELFUDPHandler(

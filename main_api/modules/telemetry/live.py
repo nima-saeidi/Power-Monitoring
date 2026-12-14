@@ -51,8 +51,7 @@ class _StatusChange:
 
 
 def threshold_percent(value: float) -> float:
-    """Thresholds may be stored as a percent (75) or as the α/β coefficient of the
-    rated current (0.75); anything up to 1 is treated as a coefficient."""
+    """Thresholds may be stored as a percent (75) or as the α/β coefficient of the"""
     value = float(value)
     return round(value * 100, 3) if value <= 1 else value
 
@@ -141,6 +140,22 @@ class LiveMonitor:
             await self._apply_change(change)
         return enriched
 
+    async def on_link_metric(self, payload: dict) -> dict:
+        link_id = int(payload["link_id"])
+        await self.refresh()
+        if link_id not in self.links:
+            await self.refresh(force=True)
+        link = self.links.get(link_id)
+        values = payload.get("values") if isinstance(payload.get("values"), dict) else {}
+        current = values.get("current")
+        enriched = dict(payload)
+        if link:
+            status, percent = evaluate_load(current, link.rated_current, self.warning_pct, self.critical_pct)
+            enriched.update(load_status=status, load_percent=percent)
+            if status != link.load_status:
+                await self._apply_change(_StatusChange(link, link.load_status, status, percent, current))
+        return enriched
+
     async def _apply_change(self, change: _StatusChange) -> None:
         entity = change.entity
         entity.load_status = change.new_status
@@ -208,7 +223,15 @@ class LiveMonitor:
         return result
 
 
+def is_measurement_only(feeder: Feeder) -> bool:
+    """Feeders that only measure a flow already counted elsewhere (a cable's sending end,"""
+    meta = feeder.metadata_info if isinstance(feeder.metadata_info, dict) else {}
+    return str(meta.get("measurement_only", "")).strip().lower() in ("true", "1", "yes")
+
+
 def role_of(feeder: Feeder) -> Optional[str]:
+    if is_measurement_only(feeder):
+        return None
     for value in (feeder.feeder_type, feeder.post.post_type if feeder.post else None):
         try:
             role = normalize_energy_role(value)

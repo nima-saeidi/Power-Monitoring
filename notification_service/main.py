@@ -18,11 +18,7 @@ sms_provider = SMSProvider()
 
 
 class NotificationDeliveryError(Exception):
-    """Raised when every dispatched channel for a notification failed to send,
-    even after the provider's own internal retries. Without this, a transient
-    SMTP/SMS outage would be logged as *_FAILED and the message would still be
-    ack'd away for good - the DLQ (and scripts/dlq_tool.py replay) only ever
-    catches processing crashes, never delivery failures, unless this is raised."""
+    """Raised when every dispatched channel for a notification failed to send,"""
 
 
 async def process_notification(message: aio_pika.IncomingMessage, channel: aio_pika.abc.AbstractChannel) -> None:
@@ -91,9 +87,6 @@ async def process_notification(message: aio_pika.IncomingMessage, channel: aio_p
                             failed_channels.append(channel_name)
 
                 if failed_channels:
-                    # Every *_FAILED log above is already written - raise so
-                    # message.process(requeue=False) dead-letters this message
-                    # instead of ack-ing a failed delivery away for good.
                     raise NotificationDeliveryError(
                         f"Delivery failed on: {', '.join(failed_channels)}"
                     )
@@ -115,7 +108,6 @@ async def process_notification(message: aio_pika.IncomingMessage, channel: aio_p
             )
             raise
         except NotificationDeliveryError:
-            # Per-channel failure already logged above; just dead-letter.
             raise
         except Exception as e:
             logger.error(f"Unexpected error while processing message: {e}", exc_info=True)
@@ -149,10 +141,6 @@ async def _declare_queue_with_dlq(connection, channel, queue_name: str, prefetch
 
 
 async def main():
-    # Fail loud at boot rather than silent on the first real alert: a bad
-    # SMTP password or unreachable host would otherwise only ever show up as
-    # a per-message WARNING buried in the logs, indistinguishable from "no
-    # emails were queued yet".
     await email_provider.check_connection()
     if not settings.SMS_ENABLED:
         logger.warning("⚠️ SMS_ENABLED=false. All outgoing SMS will be skipped.")

@@ -1,10 +1,4 @@
-"""Document the WebSocket endpoints in Swagger/OpenAPI.
-
-OpenAPI has no native WebSocket support, so each WebSocket route is exposed as a
-pseudo ``GET`` operation (tag "WebSockets") that describes the connection URL,
-query parameters, close codes and the JSON messages the server pushes. The
-message models are also registered under ``components.schemas``.
-"""
+"""Document the WebSocket endpoints in Swagger/OpenAPI."""
 from typing import Any, Dict, List, Literal, Optional
 
 from fastapi import FastAPI

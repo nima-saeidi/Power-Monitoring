@@ -23,8 +23,6 @@ logging.basicConfig(
 )
 logger = logging.getLogger("postgres_storage_worker")
 
-# Ship every logger's records to Graylog (root logger, not just this one) -
-# ops has no server access, only the Graylog port. Never fatal on failure.
 try:
     import graypy
     _gelf_handler = graypy.GELFUDPHandler(

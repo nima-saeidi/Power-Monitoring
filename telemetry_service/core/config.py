@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     INFLUX_TOKEN: str = "super-secret-token-for-power"
     INFLUX_ORG: str = "power_org"
     INFLUX_BUCKET: str = "telemetry_bucket"
+    AGGREGATION_TIMEZONE: str = "Asia/Tehran"
 
     POLLING_INTERVAL: int = 5
     MAX_TELEMETRY_FAILURES: int = 3

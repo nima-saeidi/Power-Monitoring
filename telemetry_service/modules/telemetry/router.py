@@ -13,6 +13,7 @@ from modules.telemetry.schemas import (
     TelemetryCreate,
     TelemetryResponse,
     TelemetryChartResponse,
+    LinkChartResponse,
 )
 from modules.telemetry.service import TelemetryService
 
@@ -82,7 +83,6 @@ async def write_coil(data: CoilWriteRequest):
     return {"success": True, "register_address": data.register_address, "value": data.value}
 
 
-
 def parse_time_param(time_str: Optional[str], default_delta: Optional[timedelta] = None) -> datetime:
     now = datetime.now(timezone.utc)
 
@@ -128,6 +128,11 @@ async def create_telemetry_entry(data: TelemetryCreate):
             status.HTTP_500_INTERNAL_SERVER_ERROR, "TELEMETRY_INGESTION_FAILED",
             f"ثبت داده‌ی تله‌متری فیدر {data.feeder_id} با خطا مواجه شد."
         )
+
+
+@router.get("/latest-all", response_model=List[TelemetryResponse])
+async def get_latest_telemetry_of_all_feeders():
+    return await TelemetryService.get_latest_all()
 
 
 @router.get("/latest/{feeder_id}", response_model=TelemetryResponse)
@@ -203,3 +208,22 @@ async def get_telemetry_chart(
         end_time=end_time,
         window_period=window,
     )
+
+
+@router.get("/link-chart/{link_id}", response_model=LinkChartResponse)
+async def get_link_chart(
+    link_id: int,
+    start: Optional[str] = Query(default="-24h"),
+    stop: Optional[str] = Query(default="now()"),
+    window: str = Query(default="5m", pattern="^(10s|30s|1m|5m|15m|1h|1d)$"),
+    start_time: Optional[datetime] = Query(default=None),
+    end_time: Optional[datetime] = Query(default=None),
+):
+    start_time = start_time or parse_time_param(start, default_delta=timedelta(days=1))
+    end_time = end_time or parse_time_param(stop)
+    if start_time >= end_time:
+        raise api_error(
+            status.HTTP_400_BAD_REQUEST, "INVALID_TIME_RANGE",
+            "زمان شروع (start) باید قبل از زمان پایان (stop) باشد."
+        )
+    return await TelemetryService.get_link_chart_data(link_id, start_time, end_time, window)

@@ -127,7 +127,6 @@ async def security_headers_middleware(request: Request, call_next):
     return response
 
 
-
 @app.exception_handler(RateLimitExceeded)
 async def custom_rate_limit_handler(request: Request, exc: RateLimitExceeded):
     client_ip = request.client.host if request.client else "unknown"
@@ -209,6 +208,28 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
     )
 
 
+_INTEGRITY_MESSAGES = {
+    "23505": ("مقدار واردشده تکراری است (فیلد یکتا قبلاً ثبت شده است).", "DUPLICATE_VALUE", status.HTTP_409_CONFLICT),
+    "23503": ("مقدار انتخاب‌شده برای یکی از فیلدهای وابسته (مانند مکان یا پست) وجود ندارد، یا رکورد به داده‌های دیگر وابسته است.",
+              "INVALID_REFERENCE", status.HTTP_400_BAD_REQUEST),
+    "23502": ("یکی از فیلدهای اجباری مقدار ندارد.", "MISSING_REQUIRED_FIELD", status.HTTP_400_BAD_REQUEST),
+}
+
+
+def _integrity_error_details(exc: IntegrityError):
+    """Map a database integrity error to a specific message instead of one generic text."""
+    orig = getattr(exc, "orig", None)
+    for candidate in (orig, getattr(orig, "__cause__", None)):
+        sqlstate = getattr(candidate, "sqlstate", None) or getattr(candidate, "pgcode", None)
+        if sqlstate in _INTEGRITY_MESSAGES:
+            return _INTEGRITY_MESSAGES[sqlstate]
+    return (
+        "خطا در پایگاه داده: ممکن است داده ارسالی تکراری باشد یا اطلاعات وابسته (مانند کلید خارجی) نامعتبر باشد.",
+        "DB_INTEGRITY_ERROR",
+        status.HTTP_400_BAD_REQUEST,
+    )
+
+
 @app.exception_handler(IntegrityError)
 async def sqlalchemy_integrity_error_handler(request: Request, exc: IntegrityError):
     orig_error = str(exc.orig) if hasattr(exc, "orig") else str(exc)
@@ -224,13 +245,10 @@ async def sqlalchemy_integrity_error_handler(request: Request, exc: IntegrityErr
     except Exception as log_err:
         logger.warning(f"⚠️ Could not send error log to RabbitMQ: {log_err}")
 
+    message, error_code, http_status = _integrity_error_details(exc)
     return JSONResponse(
-        status_code=status.HTTP_400_BAD_REQUEST,
-        content={
-            "success": False,
-            "message": "خطا در پایگاه داده: ممکن است داده ارسالی تکراری باشد یا اطلاعات وابسته (مانند کلید خارجی) نامعتبر باشد.",
-            "error_code": "DB_INTEGRITY_ERROR"
-        }
+        status_code=http_status,
+        content={"success": False, "message": message, "error_code": error_code}
     )
 
 
@@ -269,7 +287,6 @@ async def global_exception_handler(request: Request, exc: Exception):
             "error_code": "INTERNAL_SERVER_ERROR"
         }
     )
-
 
 
 app.include_router(auth_router)

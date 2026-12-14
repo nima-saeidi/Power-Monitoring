@@ -1,13 +1,4 @@
-"""Pluggable external link-data sources.
-
-Every external system has its own HTTP contract, so the source-specific part
-lives behind `BaseLinkSource` and the scheduler (polling, failure counting,
-publishing) stays source-agnostic.
-
-Connecting a new API = subclass `BaseLinkSource`, implement `fetch`, register
-it in `_SOURCES`, then set `metadata.external_source.provider = "<name>"` on
-the links that should be read from it.
-"""
+"""Pluggable external link-data sources."""
 import logging
 import random
 from abc import ABC, abstractmethod
@@ -81,7 +72,6 @@ def _parse_timestamp(value: Any) -> Optional[datetime]:
         return None
     try:
         if isinstance(value, (int, float)) and not isinstance(value, bool):
-            # Accept both seconds and milliseconds since epoch.
             return datetime.fromtimestamp(value / 1000 if value > 1e11 else value, tz=timezone.utc)
         ts = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
         return ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)
@@ -90,11 +80,7 @@ def _parse_timestamp(value: Any) -> Optional[datetime]:
 
 
 def extract_reading(document: Any, link: LinkConfig) -> LinkReading:
-    """Map a JSON response to numeric fields.
-
-    With a `field_map` ({"current": "data.i", "timestamp": "data.ts"}) only the
-    mapped paths are read; without one every top-level numeric value is kept.
-    """
+    """Map a JSON response to numeric fields."""
     values: Dict[str, float] = {}
     timestamp = None
 
@@ -132,8 +118,7 @@ class BaseLinkSource(ABC):
 
 
 class MockLinkSource(BaseLinkSource):
-    """Random values - lets the whole pipeline (RabbitMQ -> InfluxDB -> API)
-    be verified before the real external API is available."""
+    """Random values - lets the whole pipeline (RabbitMQ -> InfluxDB -> API)"""
     name = "mock"
 
     async def fetch(self, client: httpx.AsyncClient, link: LinkConfig) -> LinkReading:
@@ -147,11 +132,7 @@ class MockLinkSource(BaseLinkSource):
 
 
 class HttpJsonLinkSource(BaseLinkSource):
-    """Calls LINK_API_URL_TEMPLATE.format(external_id=...) and maps the JSON body.
-
-    Per-link `options` may override: url (URL template), method, params,
-    headers, json (request body for POST).
-    """
+    """Calls LINK_API_URL_TEMPLATE.format(external_id=...) and maps the JSON body."""
     name = "http"
 
     def is_configured(self, link: LinkConfig) -> bool:

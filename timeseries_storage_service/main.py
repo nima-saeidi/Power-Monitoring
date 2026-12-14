@@ -16,8 +16,6 @@ from core.telemetry import handle_link_metric, handle_telemetry_metric
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger("timeseries_storage_service")
 
-# Ship every logger's records to Graylog (root logger, not just this one) -
-# ops has no server access, only the Graylog port. Never fatal on failure.
 try:
     import graypy
     _gelf_handler = graypy.GELFUDPHandler(

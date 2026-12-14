@@ -1,30 +1,5 @@
 #!/usr/bin/env python3
-"""
-Operator CLI for the dead-letter queues used across this project's RabbitMQ
-services. Every service in this repo that consumes from a queue declares a
-matching "<queue_name>.dlq" via a fanout dead-letter-exchange (see
-notification_service/main.py, logging_service/core/consumer.py,
-postgres_storage_service/main.py, timeseries_storage_service/main.py,
-main_api/core/broker.py) - a message that a consumer can't process (bad JSON,
-an unhandled exception) ends up there instead of being lost or looping
-forever. Nothing reads those DLQs afterwards, so without this tool they're a
-write-only graveyard: a message that lands there stays there, unnoticed,
-until someone manually opens the RabbitMQ management UI.
-
-Usage:
-    python scripts/dlq_tool.py status                     # depth of every known DLQ
-    python scripts/dlq_tool.py status -q notification_events
-    python scripts/dlq_tool.py peek notification_events -n 5     # non-destructive
-    python scripts/dlq_tool.py replay notification_events -n 10  # move N back to the live queue
-    python scripts/dlq_tool.py replay notification_events --all
-    python scripts/dlq_tool.py purge notification_events --yes   # discard everything, no undo
-    python scripts/dlq_tool.py watch --interval 60         # poll depths, warn on stdout when >0
-
-Connects via RABBITMQ_URL if set, else RABBITMQ_HOST/PORT/USER/PASSWORD
-(same env vars every service in this repo already reads), or --url.
-Defaults assume you're running this on the host against the docker-compose
-RabbitMQ, whose management/AMQP ports are published to 127.0.0.1 only.
-"""
+"""Operator CLI for the dead-letter queues used across this project's RabbitMQ"""
 import argparse
 import asyncio
 import json
@@ -35,9 +10,6 @@ from dataclasses import dataclass
 
 import aio_pika
 
-# (label, queue_name) - the live queue name a DLQ message should be replayed
-# back onto. Keep this in sync with the queue names declared in each
-# service's own _declare_*_with_dlq() call.
 KNOWN_QUEUES = [
     ("notification_service - email/SMS alerts", "notification_events"),
     ("logging_service / notification_service - audit & service logs", "logs_queue"),
@@ -63,7 +35,7 @@ class DlqStatus:
     label: str
     queue: str
     dlq: str
-    count: int | None  # None means the DLQ doesn't exist yet (never dead-lettered anything)
+    count: int | None
 
 
 async def _dlq_count(connection: aio_pika.RobustConnection, dlq_name: str) -> int | None:
@@ -121,7 +93,6 @@ async def cmd_peek(connection: aio_pika.RobustConnection, queue: str, n: int) ->
                 break
             shown += 1
             _print_message(shown, message)
-            # Peek only: put it straight back so `peek` never drains the DLQ.
             await message.nack(requeue=True)
 
         if shown == 0:
@@ -182,8 +153,6 @@ async def cmd_replay(connection: aio_pika.RobustConnection, queue: str, n: int |
                     routing_key=queue,
                 )
             except Exception as e:
-                # Don't lose the message if the re-publish itself fails - put
-                # it back in the DLQ rather than ack-ing it into the void.
                 print(f"  ! failed to replay one message, leaving it in the DLQ: {e}")
                 await message.nack(requeue=True)
                 failed += 1

@@ -1,6 +1,6 @@
 import logging
 from datetime import datetime, timezone
-from typing import List, Optional
+from typing import Dict, List, Optional
 from collections import defaultdict
 
 from influxdb_client import Point
@@ -10,6 +10,8 @@ from modules.telemetry.schemas import TelemetryCreate, TelemetryResponse
 
 logger = logging.getLogger(__name__)
 
+
+LATEST_LOOKBACK = "365d"
 
 class TelemetryRepository:
 
@@ -68,6 +70,45 @@ class TelemetryRepository:
             return False
 
     @staticmethod
+    async def get_latest_all() -> List[TelemetryResponse]:
+        query = f'''
+        from(bucket: "{settings.INFLUX_BUCKET}")
+          |> range(start: -{LATEST_LOOKBACK})
+          |> filter(fn: (r) => r["_measurement"] == "feeder_telemetry")
+          |> group(columns: ["feeder_id", "_field"])
+          |> last()
+          |> group(columns: ["feeder_id"])
+          |> pivot(rowKey: ["_time"], columnKey: ["_field"], valueColumn: "_value")
+        '''
+        try:
+            tables = await influx_manager.get_client().query_api().query(query, org=settings.INFLUX_ORG)
+        except Exception as exc:
+            logger.error("Error fetching latest telemetry of all feeders: %s", exc, exc_info=True)
+            return []
+        latest: Dict[int, TelemetryResponse] = {}
+        for table in tables:
+            for record in table.records:
+                try:
+                    feeder_id = int(record.values.get("feeder_id"))
+                except (TypeError, ValueError):
+                    continue
+                current = latest.get(feeder_id)
+                if current and current.timestamp >= record.get_time():
+                    continue
+                latest[feeder_id] = TelemetryResponse(
+                    feeder_id=feeder_id,
+                    post_id=TelemetryRepository._get_post_id(record),
+                    voltage=TelemetryRepository._safe_float(record.values.get("voltage")),
+                    current=TelemetryRepository._safe_float(record.values.get("current")),
+                    active_power=TelemetryRepository._safe_float(record.values.get("active_power")),
+                    reactive_power=TelemetryRepository._safe_float(record.values.get("reactive_power")),
+                    power_factor=TelemetryRepository._safe_float(record.values.get("power_factor"), default=1.0, precision=3),
+                    frequency=TelemetryRepository._safe_float(record.values.get("frequency"), default=50.0),
+                    timestamp=record.get_time(),
+                )
+        return list(latest.values())
+
+    @staticmethod
     async def get_latest_by_feeder(feeder_id: int) -> Optional[TelemetryResponse]:
         try:
             client = influx_manager.get_client()
@@ -75,7 +116,7 @@ class TelemetryRepository:
 
             query = f'''
             from(bucket: "{settings.INFLUX_BUCKET}")
-              |> range(start: -30d)
+              |> range(start: -{LATEST_LOOKBACK})
               |> filter(fn: (r) => r["_measurement"] == "feeder_telemetry")
               |> filter(fn: (r) => r["feeder_id"] == "{feeder_id}")
               |> group(columns: ["_measurement", "feeder_id"])
@@ -168,63 +209,53 @@ class TelemetryRepository:
             return []
 
     @staticmethod
-    async def get_chart_data(
-        feeder_id: int,
-        start_time: datetime,
-        end_time: datetime,
-        window_period: str = "1m",
-    ) -> dict:
+    async def _series(measurement: str, tag: str, tag_value: int, start_time: datetime,
+                      end_time: datetime, window_period: str) -> Dict[str, list]:
+        query = f'''
+        import "timezone"
+        from(bucket: "{settings.INFLUX_BUCKET}")
+          |> range(start: {TelemetryRepository._format_time(start_time)}, stop: {TelemetryRepository._format_time(end_time)})
+          |> filter(fn: (r) => r["_measurement"] == "{measurement}")
+          |> filter(fn: (r) => r["{tag}"] == "{tag_value}")
+          |> aggregateWindow(every: {window_period}, fn: mean, timeSrc: "_start", createEmpty: false,
+                             location: timezone.location(name: "{settings.AGGREGATION_TIMEZONE}"))
+          |> sort(columns: ["_time"])
+        '''
+        tables = await influx_manager.get_client().query_api().query(query, org=settings.INFLUX_ORG)
+        series = defaultdict(list)
+        for table in tables:
+            for record in table.records:
+                field, value, timestamp = record.get_field(), record.get_value(), record.get_time()
+                if not field or value is None:
+                    continue
+                try:
+                    numeric_value = round(float(value), 2)
+                except (TypeError, ValueError):
+                    continue
+                series[field].append({
+                    "timestamp": timestamp.isoformat() if hasattr(timestamp, "isoformat") else str(timestamp),
+                    "value": numeric_value,
+                })
+        return dict(series)
+
+    @staticmethod
+    async def get_chart_data(feeder_id: int, start_time: datetime, end_time: datetime,
+                             window_period: str = "1m") -> dict:
         try:
-            client = influx_manager.get_client()
-            query_api = client.query_api()
-
-            start_str = TelemetryRepository._format_time(start_time)
-            end_str = TelemetryRepository._format_time(end_time)
-
-            query = f'''
-            from(bucket: "{settings.INFLUX_BUCKET}")
-              |> range(start: {start_str}, stop: {end_str})
-              |> filter(fn: (r) => r["_measurement"] == "feeder_telemetry")
-              |> filter(fn: (r) => r["feeder_id"] == "{feeder_id}")
-              |> aggregateWindow(
-                  every: {window_period},
-                  fn: mean,
-                  timeSrc: "_start",
-                  createEmpty: false
-              )
-              |> sort(columns: ["_time"])
-            '''
-
-            tables = await query_api.query(query, org=settings.INFLUX_ORG)
-            series = defaultdict(list)
-
-            for table in tables:
-                for record in table.records:
-                    field = record.get_field()
-                    value = record.get_value()
-                    timestamp = record.get_time()
-
-                    if not field or value is None:
-                        continue
-
-                    try:
-                        numeric_value = round(float(value), 2)
-                    except (TypeError, ValueError):
-                        continue
-
-                    series[field].append({
-                        "timestamp": timestamp.isoformat() if hasattr(timestamp, "isoformat") else str(timestamp),
-                        "value": numeric_value,
-                    })
-
-            return {
-                "feeder_id": feeder_id,
-                "series": dict(series),
-            }
-
+            series = await TelemetryRepository._series("feeder_telemetry", "feeder_id", feeder_id,
+                                                       start_time, end_time, window_period)
         except Exception as exc:
             logger.error("Error fetching chart data for feeder %s: %s", feeder_id, exc, exc_info=True)
-            return {
-                "feeder_id": feeder_id,
-                "series": {},
-            }
+            series = {}
+        return {"feeder_id": feeder_id, "series": series}
+
+    @staticmethod
+    async def get_link_chart_data(link_id: int, start_time: datetime, end_time: datetime,
+                                  window_period: str = "1m") -> dict:
+        try:
+            series = await TelemetryRepository._series("link_telemetry", "link_id", link_id,
+                                                       start_time, end_time, window_period)
+        except Exception as exc:
+            logger.error("Error fetching chart data for link %s: %s", link_id, exc, exc_info=True)
+            series = {}
+        return {"link_id": link_id, "series": series}

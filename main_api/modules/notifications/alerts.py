@@ -24,8 +24,7 @@ async def dispatch_alert(
         email_html: Optional[str] = None,
         sms: Optional[bool] = None,
 ) -> None:
-    """`sms=None` means "SMS only for CRITICAL priority"; callers pass
-    `sms=True` for events that must always reach phones (e.g. feeder outage)."""
+    """`sms=None` means "SMS only for CRITICAL priority"; callers pass"""
     if sms is None:
         sms = priority == NotificationPriority.CRITICAL
 
@@ -57,9 +56,6 @@ async def dispatch_alert(
                     metadata=metadata,
                 )
 
-        # Published as its own message (not channel="all") so an SMS-panel
-        # failure dead-letters only the SMS, and a DLQ replay never re-sends
-        # the email.
         if sms:
             phones = await user_repo.get_sms_alert_phone_numbers()
             if phones:

@@ -12,8 +12,6 @@ from modules.telemetry.modbus_client import ModbusReader
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger("telemetry_scheduler")
 
-# Ship every logger's records to Graylog (root logger, not just this one) -
-# ops has no server access, only the Graylog port. Never fatal on failure.
 try:
     import graypy
     _gelf_handler = graypy.GELFUDPHandler(
@@ -332,8 +330,6 @@ class TelemetryScheduler:
             await asyncio.sleep(sync_interval)
 
     async def _run(self):
-        # RabbitMQ can accept connections a few seconds after its healthcheck passes; without
-        # retrying here a single refused connect left the service up but never polling.
         delay = 2.0
         while self.is_running:
             try:

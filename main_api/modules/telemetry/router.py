@@ -35,6 +35,12 @@ async def get_active_feeders(db: AsyncSession = Depends(get_db)):
     return await service.get_active_feeders()
 
 
+@router.get("/feeders", response_model=List[ActiveFeederConfig], summary="Active feeders for the web UI")
+async def list_feeders_for_ui(db: AsyncSession = Depends(get_db), current_user=Depends(require_page("telemetry"))):
+    """Same data as /active-feeders (which needs the internal service key and so cannot be called from a browser)."""
+    return await TelemetryService(db).get_active_feeders()
+
+
 @router.post("/feeder-status", status_code=204, dependencies=[Depends(verify_internal_api_key)])
 async def report_feeder_status(
     data: FeederStatusUpdate,

@@ -7,6 +7,12 @@ from main_api.modules.feeders.schemas import FeederResponse
 from main_api.modules.locations.schemas import LocationResponse
 
 
+def _no_location_as_none(value):
+    if value in (None, "", 0, "0"):
+        return None
+    return value
+
+
 class PostBase(BaseModel):
     name: str
     code: Optional[str] = Field(None, max_length=50)
@@ -26,6 +32,11 @@ class PostBase(BaseModel):
     @classmethod
     def _normalize_post_type(cls, value):
         return normalize_energy_role(value)
+
+    @field_validator("location_id", mode="before")
+    @classmethod
+    def _normalize_location_id(cls, value):
+        return _no_location_as_none(value)
 
 
 class PostCreate(PostBase):
@@ -51,6 +62,11 @@ class PostUpdate(BaseModel):
     @classmethod
     def _normalize_post_type(cls, value):
         return normalize_energy_role(value)
+
+    @field_validator("location_id", mode="before")
+    @classmethod
+    def _normalize_location_id(cls, value):
+        return _no_location_as_none(value)
 
 
 class PostResponse(PostBase):

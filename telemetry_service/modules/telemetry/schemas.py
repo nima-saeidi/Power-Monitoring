@@ -142,3 +142,8 @@ class TelemetryChartResponse(BaseModel):
         default_factory=dict,
         description="سری‌های زمانی به تفکیک پارامتر",
     )
+
+
+class LinkChartResponse(BaseModel):
+    link_id: int
+    series: Dict[str, List[ChartDataPoint]] = Field(default_factory=dict)

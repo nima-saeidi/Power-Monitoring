@@ -1,0 +1,102 @@
+.heroui-select__control {
+  @apply border-none!;
+}
+
+.heroui-select__menu-portal {
+  @apply z-100! border border-[hsl(var(--heroui-secondary-200))];
+}
+
+.heroui-select__menu {
+  @apply z-30! my-[2px]! text-[16px];
+}
+
+.dark .heroui-select__menu {
+  background-color: #18181a;
+}
+
+.heroui-select__option {
+  @apply rounded-[12px] my-[6px] text-[14px]! text-[hsl(var(--heroui-primary))]! transition-all cursor-pointer!;
+}
+
+.dark .heroui-select__option {
+  @apply text-[hsl(var(--heroui-secondary-500))]!;
+}
+
+.heroui-select__option:hover {
+  @apply bg-[hsl(var(--heroui-secondary-200))]! text-[hsl(var(--heroui-primary))]!;
+}
+
+.dark .heroui-select__option:hover {
+  @apply bg-[hsl(var(--heroui-secondary-100))]! text-[hsl(var(--heroui-primary-200))]!;
+}
+
+.heroui-select__option--is-focused {
+  @apply bg-[hsl(var(--heroui-secondary-200))]!;
+}
+
+.dark .heroui-select__option--is-selected,
+.heroui-select__option--is-selected,
+.dark .heroui-select__option--is-selected:hover,
+.heroui-select__option--is-selected:hover {
+  @apply bg-[hsl(var(--heroui-primary))]! text-[hsl(var(--heroui-primary-100))]!;
+}
+
+.heroui-select__menu-list {
+  @apply p-[4px];
+}
+
+.heroui-select__control--is-focused {
+  @apply border-none! outline-none!;
+}
+
+.heroui-select__single-value,
+.heroui-select__value-container,
+.heroui-select__input,
+.heroui-select__input-container,
+.heroui-select__placeholder,
+.heroui-select__control {
+  font-size: 16px;
+}
+
+.heroui-select__placeholder,
+.heroui-select__input {
+  @apply truncate;
+}
+
+.heroui-select__placeholder {
+  @apply text-[hsl(var(--heroui-secondary))]!;
+}
+
+.heroui-select__input,
+.heroui-select__single-value,
+.heroui-select__control {
+  @apply text-[hsl(var(--heroui-foreground))]!;
+}
+
+.heroui-select--error {
+  @apply text-[hsl(var(--heroui-danger))]!;
+}
+
+.heroui-select--error .heroui-select__control {
+  @apply border-[hsl(var(--heroui-danger))]!;
+}
+
+.heroui-select--error .heroui-select__placeholder {
+  @apply text-[hsl(var(--heroui-danger))]!;
+}
+
+.heroui-select__multi-value {
+  font-size: 14px;
+}
+
+.dark .heroui-select__multi-value {
+  @apply bg-[hsl(var(--heroui-primary-800))]!;
+}
+
+.dark .heroui-select__multi-value__label {
+  color: #ffffff !important;
+}
+
+.dark .custom-modal #heroui-select__id {
+  background-color: #18181b !important;
+}

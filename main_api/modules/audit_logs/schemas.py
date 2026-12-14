@@ -3,7 +3,6 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 
 
-
 class AuditLogBase(BaseModel):
     action: str
     resource_type: Optional[str] = None
@@ -41,7 +40,6 @@ class UserActivityResponse(BaseModel):
     period_days: int
 
 
-
 class CommandLogResponse(BaseModel):
     id: int
     user_id: Optional[int]
@@ -71,7 +69,6 @@ class CommandLogListResponse(BaseModel):
     page: int
     page_size: int
     pages: int
-
 
 
 class DeviceTestLogResponse(BaseModel):

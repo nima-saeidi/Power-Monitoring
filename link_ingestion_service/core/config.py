@@ -11,16 +11,11 @@ class Settings(BaseSettings):
     MAIN_API_URL: str = "http://api:8000"
     INTERNAL_API_KEY: str = ""
 
-    # How often the list of links (and their source config) is re-read from main_api.
     LINK_SOURCE_SYNC_INTERVAL: int = 30
-    # Poll interval for a link whose external_source has no `interval`.
     LINK_POLL_INTERVAL: int = 60
-    # Consecutive failures before a `link.alert.source_offline` event is published.
     LINK_MAX_FAILURES: int = 3
-    # Back-off interval while a link source is offline.
     LINK_OFFLINE_RETRY_INTERVAL: int = 300
 
-    # Generic HTTP provider (provider = "http"). The URL template gets {external_id}.
     LINK_API_URL_TEMPLATE: str = ""
     LINK_API_TOKEN: str = ""
     LINK_API_AUTH_HEADER: str = "Authorization"

@@ -1,0 +1,63 @@
+.rmdp-header-values {
+  font-size: large;
+}
+
+.rmdp-week-day {
+  color: hsl(var(--heroui-primary)) !important;
+}
+
+.rmdp-container {
+  width: 100%;
+}
+
+.DatePicker-Footer {
+  border-top: 1px solid hsl(var(--heroui-secondary-200));
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  padding: 8px;
+  border-radius: 0.5rem;
+}
+
+.DatePicker-Header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  padding: 1rem;
+}
+
+.DatePicker-InputBox {
+  display: flex;
+  background-color: white;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  cursor: pointer;
+  width: 100%;
+  padding: 12px 16px;
+  border: 2px solid hsl(var(--heroui-secondary-200));
+  border-radius: var(--heroui-radius-medium);
+}
+
+.DatePicker-InputBox span {
+  font-size: var(--heroui-font-size-tiny);
+  color: hsl(var(--heroui-secondary));
+  font-weight: 500 !important;
+  margin-bottom: 2px;
+}
+
+.DatePicker-Input {
+  color: hsl(var(--heroui-primary));
+  font-size: large;
+  font-weight: bold !important;
+  cursor: pointer;
+  margin-bottom: 4px;
+  outline: none;
+}
+
+.DatePicker-Input::placeholder {
+  color: hsl(var(--heroui-secondary));
+  transform: translateX(3px) translateY(-2px);
+  font-weight: bold !important;
+  font-size: 16px !important;
+}

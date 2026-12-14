@@ -47,11 +47,7 @@ def internal_headers() -> Dict[str, str]:
 
 
 def _forward_microservice_error(response: httpx.Response) -> HTTPException:
-    """Re-raise a failed microservice response as-is when it already carries a
-    structured {error_code, message} body, so the frontend sees the real cause
-    (e.g. DEVICE_UNREACHABLE) instead of a generic HTTP_502. Falls back to a
-    generic code only for responses the microservice didn't shape itself
-    (e.g. a raw 502 from an unreachable container, not from its app code)."""
+    """Re-raise a failed microservice response as-is when it already carries a"""
     try:
         body = response.json()
     except ValueError:
@@ -205,12 +201,7 @@ class TelemetryService:
     async def _proxy_get(path: str, *, params=None, timeout: float,
                          unavailable_action: str, unavailable_description: str,
                          severity: str = "ERROR") -> Any:
-        """Shared GET-and-forward logic for the three read-only telemetry_service
-        proxies below: on a genuine connectivity failure (service down/unreachable)
-        it fires the same TELEMETRY_MICROSERVICE_UNAVAILABLE audit log they each
-        used to duplicate; any app-level error the microservice itself returned
-        (4xx/5xx with a structured body) is forwarded to the caller unchanged via
-        telemetry_request(), so its real error_code/message survive intact."""
+        """Shared GET-and-forward logic for the three read-only telemetry_service"""
         try:
             return await telemetry_request("GET", path, params=params, timeout=timeout)
         except HTTPException as exc:
@@ -230,6 +221,14 @@ class TelemetryService:
             f"/telemetry/latest/{feeder_id}", timeout=5.0,
             unavailable_action="TELEMETRY_MICROSERVICE_UNAVAILABLE", severity="CRITICAL",
             unavailable_description=f"عدم دسترسی به میکروسرویس تلمتری برای دریافت آخرین داده فیدر {feeder_id}.",
+        )
+
+    @staticmethod
+    async def get_latest_all() -> List[Dict[str, Any]]:
+        return await TelemetryService._proxy_get(
+            "/telemetry/latest-all", timeout=10.0,
+            unavailable_action="TELEMETRY_MICROSERVICE_UNAVAILABLE",
+            unavailable_description="دریافت آخرین داده‌ی ذخیره‌شده‌ی فیدرها با خطا مواجه شد.",
         )
 
     @staticmethod
@@ -259,6 +258,16 @@ class TelemetryService:
             f"/telemetry/chart/{feeder_id}", params=params, timeout=10.0,
             unavailable_action="TELEMETRY_MICROSERVICE_UNAVAILABLE",
             unavailable_description=f"دریافت داده‌های چارت برای فیدر {feeder_id} شکست خورد.",
+        )
+
+    @staticmethod
+    async def get_link_chart_data(link_id: int, start: str = "-24h", stop: str = "now()",
+                                  window: str = "5m") -> Dict[str, Any]:
+        params = time_range_params(start, stop, window)
+        return await TelemetryService._proxy_get(
+            f"/telemetry/link-chart/{link_id}", params=params, timeout=10.0,
+            unavailable_action="TELEMETRY_MICROSERVICE_UNAVAILABLE",
+            unavailable_description=f"دریافت داده‌های چارت برای لینک {link_id} شکست خورد.",
         )
 
     @staticmethod

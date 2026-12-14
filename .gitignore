@@ -19,4 +19,5 @@ alembic.ini
 
 # Logs go to Graylog + database only, never to files
 logs/
+!frontend/src/**/logs/
 *.log

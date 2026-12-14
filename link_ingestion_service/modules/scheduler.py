@@ -45,18 +45,13 @@ def _to_link_config(raw: dict) -> Optional[LinkConfig]:
 
 
 class LinkIngestionScheduler:
-    """Keeps one polling task per configured link, in sync with main_api.
-
-    Readings are published to the telemetry exchange as `link.metric`; the
-    timeseries_storage service writes them to InfluxDB (`link_telemetry`).
-    """
+    """Keeps one polling task per configured link, in sync with main_api."""
 
     def __init__(self):
         self.is_running = False
         self._tasks: Dict[int, asyncio.Task] = {}
         self._fingerprints: Dict[int, str] = {}
         self._sync_task: Optional[asyncio.Task] = None
-        # link_id -> last config problem logged, so each problem is logged once, not every sync.
         self._skipped: Dict[int, str] = {}
         self._http: Optional[httpx.AsyncClient] = None
 

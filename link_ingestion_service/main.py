@@ -13,8 +13,6 @@ from modules.scheduler import LinkIngestionScheduler
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger("link_ingestion_service")
 
-# Ship every logger's records to Graylog (root logger, not just this one) -
-# ops has no server access, only the Graylog port. Never fatal on failure.
 try:
     import graypy
     _gelf_handler = graypy.GELFUDPHandler(
@@ -37,7 +35,7 @@ async def main():
     for sig in (signal.SIGINT, signal.SIGTERM):
         try:
             loop.add_signal_handler(sig, stop_event.set)
-        except NotImplementedError:  # Windows dev machines
+        except NotImplementedError:
             pass
 
     await scheduler.start()
